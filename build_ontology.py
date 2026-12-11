@@ -18,7 +18,7 @@ with onto:
     AllDisjoint([CorrectOption, DistractorOption])
 
     # ---------- Object properties ----------
-    class hasPrerequisite(ObjectProperty, TransitiveProperty, IrreflexiveProperty):
+    class hasPrerequisite(ObjectProperty, TransitiveProperty):
         domain = [Topic]; range = [Topic]
     class isPrerequisiteOf(ObjectProperty):
         inverse_property = hasPrerequisite
@@ -71,6 +71,9 @@ with onto:
         "T4_Strong_and_Weak_Acids": ("Strong and Weak Acids", ["T3_pH_Scale"]),
         "T5_Indicators": ("Indicators", ["T3_pH_Scale"]),
         "T6_Neutralisation": ("Neutralisation", ["T2_Acids_and_Bases", "T3_pH_Scale"]),
+        "T7_Reactions_of_Acids": ("Reactions of Acids", ["T2_Acids_and_Bases"]),
+        "T8_Salts": ("Salts", ["T6_Neutralisation", "T7_Reactions_of_Acids"]),
+        "T9_Concentration_and_pH": ("Concentration and pH", ["T4_Strong_and_Weak_Acids"]),
     }
     T = {}
     for tid, (lab, _) in topics.items():
@@ -84,6 +87,9 @@ with onto:
         "M_Ph7Acidic": "pH 7 is neutral, neither acidic nor alkaline.",
         "M_StrongEqConc": "Strong/weak is about how far an acid ionises, not how concentrated it is.",
         "M_AcidAlwaysHydrogen": "Acid + alkali gives salt + water. Hydrogen comes from acid + metal.",
+        "M_SaltNameIgnoresAcid": "The second part of a salt's name comes from the acid: hydrochloric -> chloride, sulfuric -> sulfate, nitric -> nitrate.",
+        "M_PhLinearScale": "pH is logarithmic: each pH unit is a tenfold change in hydrogen ion concentration.",
+        "M_ExcessAlkaliStillPh7": "pH is 7 only when exactly neutralised; excess alkali gives a pH above 7.",
     }
     M = {}
     for mid, hint in miscs.items():
@@ -131,6 +137,46 @@ with onto:
       ("Q12","T6_Neutralisation",4,"A neutralisation is exactly complete. The pH is about:",
        [("7",1,None),("1",0,None),("14",0,None)],
        "At the end point of a strong acid + strong alkali reaction the pH is about 7."),
+      ("Q13","T7_Reactions_of_Acids",2,"Magnesium reacts with hydrochloric acid. Which gas is produced?",
+       [("Hydrogen",1,None),("Carbon dioxide",0,None),("Oxygen",0,None)],
+       "Acid + metal -> salt + hydrogen."),
+      ("Q14","T7_Reactions_of_Acids",3,"Calcium carbonate reacts with an acid. The products are:",
+       [("A salt, water and carbon dioxide",1,None),("A salt and hydrogen",0,"M_AcidAlwaysHydrogen"),
+        ("A salt and water only",0,None)],
+       "Acid + carbonate -> salt + water + carbon dioxide."),
+      ("Q15","T7_Reactions_of_Acids",3,"What is the test for hydrogen gas?",
+       [("A lit splint gives a squeaky pop",1,None),("It turns limewater cloudy",0,None),
+        ("It relights a glowing splint",0,None)],
+       "Hydrogen burns with a squeaky pop."),
+      ("Q16","T8_Salts",2,"Sulfuric acid reacts with sodium hydroxide. The salt formed is:",
+       [("Sodium sulfate",1,None),("Sodium chloride",0,"M_SaltNameIgnoresAcid"),("Sodium oxide",0,None)],
+       "Sulfuric acid forms sulfate salts."),
+      ("Q17","T8_Salts",2,"Hydrochloric acid reacts with potassium hydroxide. The salt formed is:",
+       [("Potassium chloride",1,None),("Potassium sulfate",0,"M_SaltNameIgnoresAcid"),("Potassium nitrate",0,"M_SaltNameIgnoresAcid")],
+       "Hydrochloric acid forms chloride salts."),
+      ("Q18","T8_Salts",3,"Nitric acid reacts with calcium carbonate. The salt formed is:",
+       [("Calcium nitrate",1,None),("Calcium chloride",0,"M_SaltNameIgnoresAcid"),("Calcium oxide",0,None)],
+       "Nitric acid forms nitrate salts."),
+      ("Q19","T9_Concentration_and_pH",3,"Compared with a pH 4 solution, a pH 3 solution has a hydrogen ion concentration that is:",
+       [("Ten times higher",1,None),("Slightly higher, by one unit",0,"M_PhLinearScale"),("Ten times lower",0,None)],
+       "Each pH unit is a tenfold change in hydrogen ion concentration."),
+      ("Q20","T9_Concentration_and_pH",4,"Which statement about a dilute solution of a strong acid is correct?",
+       [("It is fully ionised but has a low concentration",1,None),("It must be a weak acid",0,"M_StrongEqConc"),
+        ("It has a pH above 7",0,None)],
+       "Strength and concentration are independent properties."),
+      ("Q21","T9_Concentration_and_pH",4,"Two acids have equal concentration. X has pH 1 and Y has pH 4. Which is correct?",
+       [("X is more strongly ionised than Y",1,None),("Y is the stronger acid because its pH is higher",0,"M_HighPhMoreAcidic"),
+        ("They must have the same strength",0,None)],
+       "At equal concentration, the lower pH means more ionisation."),
+      ("Q22","T6_Neutralisation",3,"Excess alkali is added to an acid. The final pH will be:",
+       [("Above 7",1,None),("Exactly 7",0,"M_ExcessAlkaliStillPh7"),("Below 7",0,None)],
+       "Once the acid is used up, extra alkali raises the pH above 7."),
+      ("Q23","T2_Acids_and_Bases",1,"Which of these is an alkali?",
+       [("Sodium hydroxide",1,None),("Copper oxide",0,"M_AlkaliEqBase"),("Ethanol",0,None)],
+       "Sodium hydroxide is a soluble base; copper oxide is an insoluble base."),
+      ("Q24","T5_Indicators",2,"What colour is phenolphthalein in an alkaline solution?",
+       [("Pink",1,None),("Colourless",0,None),("Blue",0,None)],
+       "Phenolphthalein is pink in alkali and colourless in acid."),
     ]
     for qid, tid, diff, text, opts, expl in Q:
         q = Question(qid); q.assessesTopic = T[tid]; q.difficulty = diff
@@ -144,6 +190,13 @@ with onto:
         q.hasOption = made
 
     demo = LearnerProfile("Learner_Demo"); demo.masteryScore = 0.0
+    test = Attempt("Attempt_Test1"); test.madeBy = demo
+    test.selectedOption = onto["Q04_opt2"]          # demo input for the SWRL rule
+
+    # Extra constraints and a defined class
+    Question.is_a.append(hasOption.min(3, AnswerOption))
+    class MisleadingOption(DistractorOption):
+        equivalent_to = [DistractorOption & indicatesMisconception.some(Misconception)]
 
 onto.save("AcidBaseITS.owl", format="rdfxml")
 print("Saved AcidBaseITS.owl")
